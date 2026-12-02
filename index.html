@@ -1,0 +1,2229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#02040a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>星光圣诞树 · Merry Christmas</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; width: 100%; height: 100%;
+    background: #02040a; overflow: hidden;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+  }
+  canvas {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; cursor: grab;
+  }
+  canvas:active { cursor: grabbing; }
+  .scrim {
+    position: fixed; left: 0; right: 0; bottom: 0; height: 24vh;
+    background: linear-gradient(to top, rgba(2, 4, 10, 0.78) 0%, rgba(2, 4, 10, 0.22) 56%, rgba(2, 4, 10, 0) 100%);
+    pointer-events: none;
+  }
+  .header {
+    position: fixed; left: 0; right: 0;
+    top: calc(14px + env(safe-area-inset-top));
+    display: flex; justify-content: center;
+    pointer-events: none; z-index: 3;
+  }
+  .hint {
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(6, 10, 20, 0.42);
+    border: 1px solid rgba(255, 228, 174, 0.16);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: rgba(255, 238, 206, 0.72);
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    transition: opacity 1.1s ease, transform 1.1s ease;
+  }
+  .hint.hide { opacity: 0; transform: translateY(-6px); }
+  .hud {
+    position: fixed; left: 0; right: 0;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    pointer-events: none; z-index: 3;
+    padding: 0 14px;
+  }
+  .title { text-align: center; }
+  h1 {
+    margin: 0;
+    font-family: "Palatino Linotype", "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
+    font-weight: 500;
+    font-size: clamp(26px, 6.8vw, 48px);
+    letter-spacing: 0.44em;
+    text-indent: 0.44em;
+    background: linear-gradient(180deg, #fffaf0 0%, #f4cf7a 50%, #bd8228 100%);
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 4px 18px rgba(240, 178, 72, 0.35));
+  }
+  body.theme-ice h1 {
+    background: linear-gradient(180deg, #ffffff 0%, #b5e6ff 50%, #589ae6 100%);
+    -webkit-background-clip: text; background-clip: text;
+    filter: drop-shadow(0 4px 20px rgba(96, 192, 255, 0.40));
+  }
+  body.theme-rose h1 {
+    background: linear-gradient(180deg, #fff7fa 0%, #f8bfd4 50%, #ce6f90 100%);
+    -webkit-background-clip: text; background-clip: text;
+    filter: drop-shadow(0 4px 20px rgba(242, 138, 176, 0.40));
+  }
+  .sub {
+    margin: 4px 0 0;
+    font-family: "Palatino Linotype", Palatino, Georgia, serif;
+    font-size: clamp(9.5px, 2.3vw, 12px);
+    letter-spacing: 0.46em;
+    text-indent: 0.46em;
+    color: rgba(255, 236, 206, 0.68);
+  }
+  .dock {
+    pointer-events: auto;
+    display: flex; align-items: center; gap: 4px;
+    padding: 4px;
+    border-radius: 999px;
+    background: rgba(6, 10, 20, 0.62);
+    border: 1px solid rgba(255, 232, 190, 0.15);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48);
+  }
+  .btn {
+    appearance: none; border: 0; outline: 0;
+    background: transparent;
+    color: rgba(238, 234, 224, 0.74);
+    font-size: 12px; font-weight: 500;
+    letter-spacing: 0.06em;
+    padding: 7px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: background 0.25s ease, color 0.25s ease, transform 0.18s ease;
+    white-space: nowrap;
+  }
+  .btn:active { transform: scale(0.95); }
+  .btn.active {
+    background: rgba(255, 214, 140, 0.18);
+    color: #fff6e2;
+    box-shadow: inset 0 0 0 1px rgba(255, 218, 152, 0.36);
+  }
+  body.theme-ice .btn.active {
+    background: rgba(128, 210, 255, 0.20);
+    color: #eef9ff;
+    box-shadow: inset 0 0 0 1px rgba(145, 220, 255, 0.40);
+  }
+  body.theme-rose .btn.active {
+    background: rgba(255, 165, 198, 0.20);
+    color: #fff0f5;
+    box-shadow: inset 0 0 0 1px rgba(255, 178, 208, 0.42);
+  }
+  .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    display: inline-block; flex: none;
+    box-shadow: 0 0 8px currentColor;
+  }
+  .sep {
+    width: 1px; height: 15px;
+    background: rgba(255, 255, 255, 0.14);
+    margin: 0 2px;
+  }
+  #err {
+    display: none; position: fixed; z-index: 10;
+    left: 12px; right: 12px; top: 12px; max-height: 55vh; overflow: auto;
+    color: #ffd0d0; background: rgba(15, 0, 0, 0.88);
+    font: 12px/1.45 ui-monospace, Consolas, monospace;
+    white-space: pre-wrap; padding: 12px; border-radius: 10px;
+    border: 1px solid rgba(255, 120, 120, 0.35);
+  }
+  body.shot .header, body.shot .dock { display: none; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="scrim"></div>
+<div class="header">
+  <div class="hint" id="hint"></div>
+</div>
+<div class="hud">
+  <div class="title">
+    <h1>圣诞快乐</h1>
+    <p class="sub">MERRY CHRISTMAS</p>
+  </div>
+  <div class="dock" role="toolbar" aria-label="特效控制">
+    <button class="btn active" data-theme="0"><span class="dot" style="background:#f3c458;color:#f3c458"></span>鎏金</button>
+    <button class="btn" data-theme="1"><span class="dot" style="background:#6fd0ff;color:#6fd0ff"></span>极光</button>
+    <button class="btn" data-theme="2"><span class="dot" style="background:#ff94b8;color:#ff94b8"></span>星粉</button>
+    <span class="sep"></span>
+    <button class="btn" id="btnScatter">✦ 星河绽放</button>
+  </div>
+</div>
+<div id="err"></div>
+
+<script>
+(() => {
+'use strict';
+
+const canvas = document.getElementById('c');
+const hintEl = document.getElementById('hint');
+const params = new URLSearchParams(location.search);
+const SHOT = params.has('shot');
+const SHOW_UI = params.has('ui');
+const SHOT_YAW = params.has('yaw') ? parseFloat(params.get('yaw')) : null;
+const SHOT_THEME = params.has('theme') ? parseInt(params.get('theme'), 10) : 0;
+const SHOT_SCATTER = params.has('scatter') ? parseFloat(params.get('scatter')) : 0;
+const SHOT_TIME = params.has('t') ? parseFloat(params.get('t')) : 5.2;
+const PHONE = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 560;
+
+if (SHOT && !SHOW_UI) document.body.classList.add('shot');
+hintEl.textContent = PHONE ? '单指旋转 · 双指缩放 · 轻点许愿' : '拖动旋转 · 滚轮缩放 · 点击许愿';
+
+function showError(msg) {
+  const el = document.getElementById('err');
+  el.style.display = 'block';
+  el.textContent = String(msg);
+}
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+function smoothstep(e0, e1, x) {
+  const t = clamp((x - e0) / (e1 - e0), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+// Deterministic PRNG
+let rngState = 20261225;
+function rand() {
+  rngState = (rngState * 1664525 + 1013904223) >>> 0;
+  return rngState / 4294967296;
+}
+function randRange(a, b) { return a + (b - a) * rand(); }
+
+// Vector & column-major Matrix math
+function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+function add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+function cross(a, b) {
+  return [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0]
+  ];
+}
+function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+function normalize(v) {
+  const l = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / l, v[1] / l, v[2] / l];
+}
+function mul(a, b) {
+  const o = new Float32Array(16);
+  for (let c = 0; c < 4; c++) {
+    const c4 = c * 4;
+    const b0 = b[c4], b1 = b[c4 + 1], b2 = b[c4 + 2], b3 = b[c4 + 3];
+    o[c4]     = a[0] * b0 + a[4] * b1 + a[8]  * b2 + a[12] * b3;
+    o[c4 + 1] = a[1] * b0 + a[5] * b1 + a[9]  * b2 + a[13] * b3;
+    o[c4 + 2] = a[2] * b0 + a[6] * b1 + a[10] * b2 + a[14] * b3;
+    o[c4 + 3] = a[3] * b0 + a[7] * b1 + a[11] * b2 + a[15] * b3;
+  }
+  return o;
+}
+function perspective(fovy, aspect, near, far) {
+  const f = 1 / Math.tan(fovy / 2);
+  const nf = 1 / (near - far);
+  return new Float32Array([
+    f / aspect, 0, 0, 0,
+    0, f, 0, 0,
+    0, 0, (far + near) * nf, -1,
+    0, 0, 2 * far * near * nf, 0
+  ]);
+}
+function lookAt(eye, target, up) {
+  const z = normalize(sub(eye, target));
+  const x = normalize(cross(up, z));
+  const y = cross(z, x);
+  return {
+    view: new Float32Array([
+      x[0], y[0], z[0], 0,
+      x[1], y[1], z[1], 0,
+      x[2], y[2], z[2], 0,
+      -dot(x, eye), -dot(y, eye), -dot(z, eye), 1
+    ]),
+    right: x,
+    up: y,
+    back: z
+  };
+}
+function rotY(th) {
+  const c = Math.cos(th), s = Math.sin(th);
+  return new Float32Array([
+    c, 0, -s, 0,
+    0, 1,  0, 0,
+    s, 0,  c, 0,
+    0, 0,  0, 1
+  ]);
+}
+function translation(x, y, z) {
+  return new Float32Array([
+    1, 0, 0, 0,
+    0, 1, 0, 0,
+    0, 0, 1, 0,
+    x, y, z, 1
+  ]);
+}
+function scaling(sx, sy, sz) {
+  return new Float32Array([
+    sx, 0,  0,  0,
+    0,  sy, 0,  0,
+    0,  0,  sz, 0,
+    0,  0,  0,  1
+  ]);
+}
+const IDENTITY = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+const REFLECT  = new Float32Array([1,0,0,0, 0,-1,0,0, 0,0,1,0, 0,0,0,1]);
+
+// Deep luxury palettes tuned for rich OLED contrast (never chalky or blown-out white)
+const THEMES = [
+  {
+    name: 'gold', bodyClass: '',
+    skyTop:      [0.004, 0.008, 0.020],
+    skyMid:      [0.009, 0.018, 0.042],
+    skyHor:      [0.020, 0.028, 0.050],
+    auroraA:     [0.03,  0.18,  0.15],
+    auroraB:     [0.18,  0.12,  0.04],
+    coreDark:    [0.005, 0.026, 0.017],
+    coreMid:     [0.014, 0.068, 0.040],
+    foliageDark: [0.012, 0.075, 0.044],
+    foliageMid:  [0.040, 0.215, 0.115],
+    foliageTip:  [0.52,  0.66,  0.46],
+    ribbonA:     [1.00,  0.62,  0.15],
+    ribbonB:     [1.00,  0.86,  0.45],
+    starCol:     [1.00,  0.76,  0.26],
+    lampCol:     [1.00,  0.62,  0.22],
+    floorGlow:   [1.00,  0.64,  0.24],
+    ornaments: [
+      [0.84, 0.56, 0.12], // rich 24k gold
+      [0.64, 0.04, 0.07], // deep burgundy ruby
+      [0.92, 0.76, 0.44], // champagne gold
+      [0.78, 0.08, 0.10], // crimson gloss
+      [0.06, 0.28, 0.18], // emerald glass
+      [0.88, 0.62, 0.18]  // amber gold
+    ],
+    gifts: [
+      { col: [0.46, 0.04, 0.07], rib: [0.92, 0.70, 0.24] },
+      { col: [0.06, 0.12, 0.26], rib: [0.90, 0.74, 0.36] },
+      { col: [0.05, 0.20, 0.13], rib: [0.92, 0.72, 0.28] },
+      { col: [0.62, 0.46, 0.18], rib: [0.54, 0.05, 0.09] },
+      { col: [0.36, 0.04, 0.10], rib: [0.94, 0.78, 0.42] },
+      { col: [0.12, 0.16, 0.22], rib: [0.90, 0.70, 0.28] }
+    ],
+    bulbs: [
+      [1.00, 0.72, 0.28],
+      [1.00, 0.88, 0.56],
+      [1.00, 0.46, 0.14],
+      [1.00, 0.22, 0.20],
+      [1.00, 0.78, 0.38]
+    ]
+  },
+  {
+    name: 'ice', bodyClass: 'theme-ice',
+    skyTop:      [0.003, 0.008, 0.026],
+    skyMid:      [0.008, 0.022, 0.058],
+    skyHor:      [0.018, 0.044, 0.090],
+    auroraA:     [0.04,  0.30,  0.38],
+    auroraB:     [0.12,  0.16,  0.46],
+    coreDark:    [0.006, 0.022, 0.052],
+    coreMid:     [0.018, 0.064, 0.128],
+    foliageDark: [0.014, 0.062, 0.135],
+    foliageMid:  [0.065, 0.225, 0.385],
+    foliageTip:  [0.64,  0.86,  1.00],
+    ribbonA:     [0.30,  0.76,  1.00],
+    ribbonB:     [0.84,  0.95,  1.00],
+    starCol:     [0.68,  0.90,  1.00],
+    lampCol:     [0.36,  0.76,  1.00],
+    floorGlow:   [0.32,  0.72,  1.00],
+    ornaments: [
+      [0.68, 0.86, 0.98], // frosted silver
+      [0.10, 0.34, 0.74], // deep sapphire
+      [0.36, 0.76, 0.96], // glacier crystal
+      [0.84, 0.92, 1.00], // ice pearl
+      [0.26, 0.22, 0.66], // twilight indigo
+      [0.54, 0.80, 0.96]  // ice blue
+    ],
+    gifts: [
+      { col: [0.08, 0.18, 0.40], rib: [0.78, 0.90, 1.00] },
+      { col: [0.22, 0.32, 0.46], rib: [0.88, 0.94, 1.00] },
+      { col: [0.12, 0.28, 0.44], rib: [0.58, 0.88, 1.00] },
+      { col: [0.46, 0.56, 0.68], rib: [0.14, 0.36, 0.68] },
+      { col: [0.16, 0.14, 0.38], rib: [0.78, 0.92, 1.00] },
+      { col: [0.08, 0.22, 0.34], rib: [0.84, 0.94, 1.00] }
+    ],
+    bulbs: [
+      [0.48, 0.88, 1.00],
+      [0.92, 0.96, 1.00],
+      [0.24, 0.64, 1.00],
+      [0.54, 0.46, 1.00],
+      [0.66, 0.92, 1.00]
+    ]
+  },
+  {
+    name: 'rose', bodyClass: 'theme-rose',
+    skyTop:      [0.012, 0.005, 0.020],
+    skyMid:      [0.028, 0.011, 0.040],
+    skyHor:      [0.052, 0.020, 0.048],
+    auroraA:     [0.28,  0.09,  0.20],
+    auroraB:     [0.24,  0.14,  0.10],
+    coreDark:    [0.036, 0.010, 0.026],
+    coreMid:     [0.096, 0.028, 0.062],
+    foliageDark: [0.085, 0.024, 0.056],
+    foliageMid:  [0.280, 0.088, 0.162],
+    foliageTip:  [0.95,  0.64,  0.76],
+    ribbonA:     [1.00,  0.54,  0.68],
+    ribbonB:     [1.00,  0.84,  0.74],
+    starCol:     [1.00,  0.76,  0.72],
+    lampCol:     [1.00,  0.56,  0.66],
+    floorGlow:   [1.00,  0.52,  0.66],
+    ornaments: [
+      [0.88, 0.48, 0.62], // satin rose
+      [0.88, 0.64, 0.48], // rose gold
+      [0.96, 0.82, 0.86], // blush pearl
+      [0.52, 0.07, 0.22], // deep velvet berry
+      [0.84, 0.36, 0.54], // ruby rose
+      [0.92, 0.72, 0.56]  // champagne bronze
+    ],
+    gifts: [
+      { col: [0.46, 0.09, 0.22], rib: [0.96, 0.78, 0.72] },
+      { col: [0.64, 0.34, 0.44], rib: [0.98, 0.88, 0.86] },
+      { col: [0.34, 0.08, 0.20], rib: [0.94, 0.74, 0.64] },
+      { col: [0.72, 0.50, 0.44], rib: [0.56, 0.12, 0.28] },
+      { col: [0.52, 0.18, 0.32], rib: [0.96, 0.82, 0.80] },
+      { col: [0.28, 0.12, 0.24], rib: [0.95, 0.76, 0.74] }
+    ],
+    bulbs: [
+      [1.00, 0.64, 0.74],
+      [1.00, 0.86, 0.74],
+      [1.00, 0.42, 0.62],
+      [1.00, 0.74, 0.52],
+      [1.00, 0.88, 0.92]
+    ]
+  }
+];
+
+function mix3(a, b, t) {
+  return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+}
+
+// Init WebGL
+const gl = canvas.getContext('webgl', {
+  alpha: false, antialias: false, depth: true, stencil: false,
+  powerPreference: 'high-performance', preserveDrawingBuffer: SHOT
+});
+if (!gl) {
+  showError('当前浏览器不支持 WebGL，请换用 Safari / Chrome / Edge 打开。');
+  return;
+}
+
+const fragHighp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT);
+const PREC = (fragHighp && fragHighp.precision > 0)
+  ? 'precision highp float;\n'
+  : 'precision mediump float;\n';
+const ptRange = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE) || [1, 64];
+const MAX_PT = Math.min(ptRange[1] || 64, 72);
+
+function compileShader(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, PREC + src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+    throw new Error((type === gl.VERTEX_SHADER ? 'VS: ' : 'FS: ') + gl.getShaderInfoLog(s));
+  }
+  return s;
+}
+function createProgram(vs, fs) {
+  const p = gl.createProgram();
+  gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vs));
+  gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+    throw new Error('LINK: ' + gl.getProgramInfoLog(p));
+  }
+  const uCache = {};
+  const aCache = {};
+  return {
+    prog: p,
+    u(name) {
+      if (!(name in uCache)) uCache[name] = gl.getUniformLocation(p, name);
+      return uCache[name];
+    },
+    a(name) {
+      if (!(name in aCache)) aCache[name] = gl.getAttribLocation(p, name);
+      return aCache[name];
+    }
+  };
+}
+
+// ------------------------------------------------------------
+// Shaders
+// ------------------------------------------------------------
+
+// 1. Deep Velvet Midnight Sky + Subtle Silk Aurora + Crisp Micro-Stars
+const skyVs = `
+attribute vec2 aPos;
+attribute vec2 aUv;
+varying vec2 vUv;
+void main() {
+  vUv = aUv;
+  gl_Position = vec4(aPos, 0.9999, 1.0);
+}`;
+
+const skyFs = `
+varying vec2 vUv;
+uniform float uTime;
+uniform float uAspect;
+uniform float uYaw;
+uniform vec3 uSkyTop;
+uniform vec3 uSkyMid;
+uniform vec3 uSkyHor;
+uniform vec3 uAuroraA;
+uniform vec3 uAuroraB;
+
+float hash12(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+float vnoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(hash12(i), hash12(i + vec2(1.0, 0.0)), f.x),
+    mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), f.x),
+    f.y
+  );
+}
+
+void main() {
+  float h = clamp(vUv.y, 0.0, 1.0);
+  vec3 col = mix(uSkyHor, uSkyMid, smoothstep(0.06, 0.42, h));
+  col = mix(col, uSkyTop, smoothstep(0.36, 0.96, h));
+
+  // Delicate silk aurora ribbon high above horizon (restrained for OLED depth)
+  float ax = (vUv.x - 0.5) * uAspect * 1.45 + uYaw * 0.28;
+  float wave1 = sin(ax * 1.7 + uTime * 0.16) * 0.06 + cos(ax * 2.9 - uTime * 0.11) * 0.028;
+  float band1 = exp(-pow((h - (0.76 + wave1)) * 7.2, 2.0));
+  float curtain1 = 0.42 + 0.58 * vnoise(vec2(ax * 4.2 + uTime * 0.07, h * 2.4));
+  float wave2 = cos(ax * 1.3 - uTime * 0.13 + 1.1) * 0.05;
+  float band2 = exp(-pow((h - (0.64 + wave2)) * 6.0, 2.0));
+  float curtain2 = 0.4 + 0.6 * vnoise(vec2(ax * 3.0 - uTime * 0.05, h * 2.8 + 4.0));
+  float mask = smoothstep(0.38, 0.66, h) * smoothstep(1.0, 0.78, h);
+  col += uAuroraA * band1 * curtain1 * mask * 0.24;
+  col += uAuroraB * band2 * curtain2 * mask * 0.15;
+
+  // Crisp pinpoint starfield
+  vec2 p = vec2(vUv.x * uAspect + uYaw * 0.12, vUv.y);
+  for (int layer = 0; layer < 2; layer++) {
+    float scale = layer == 0 ? 52.0 : 96.0;
+    vec2 g = p * scale;
+    vec2 id = floor(g);
+    float rnd = hash12(id + float(layer) * 23.1);
+    if (rnd > 0.970 && h > 0.24) {
+      vec2 jitter = vec2(hash12(id + 3.1), hash12(id + 7.7)) - 0.5;
+      vec2 f = fract(g) - 0.5 - jitter * 0.55;
+      float d = length(f);
+      float tw = 0.45 + 0.55 * sin(uTime * (1.3 + rnd * 3.0) + rnd * 50.0);
+      float star = smoothstep(layer == 0 ? 0.11 : 0.085, 0.0, d);
+      float crossGlint = layer == 0
+        ? (exp(-abs(f.x) * 38.0) * exp(-abs(f.y) * 9.0) + exp(-abs(f.y) * 38.0) * exp(-abs(f.x) * 9.0)) * 0.35
+        : 0.0;
+      float fade = smoothstep(0.24, 0.58, h);
+      vec3 scol = mix(vec3(0.76, 0.86, 1.0), vec3(1.0, 0.90, 0.74), fract(rnd * 37.0));
+      col += scol * (star + crossGlint) * tw * fade * (layer == 0 ? 0.72 : 0.40);
+    }
+  }
+
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+// 2. Luxury PBR Mesh Shader (Velvet Core, Blown-Glass Metallic Ornaments, 3D Crystal Star, Gifts, Mirror-Ice Floor)
+const meshVs = `
+attribute vec3 aPos;
+attribute vec3 aNrm;
+attribute vec3 aCol;
+attribute vec2 aMat;
+attribute vec3 aPivot;
+uniform mat4 uMVP;
+uniform mat4 uModel;
+uniform float uTime;
+uniform float uMode; // 0=props/gifts, 1=velvet core, 2=ornaments, 3=3D star, 4=mirror-ice floor
+uniform float uScatter;
+varying vec3 vWorld;
+varying vec3 vNrm;
+varying vec3 vCol;
+varying vec2 vMat;
+
+void main() {
+  vec3 pos = aPos;
+  vec3 nrm = aNrm;
+
+  if (uMode > 0.5 && uMode < 1.5) {
+    float sway = max(0.0, pos.y - 0.5) * 0.004;
+    pos.x += sin(uTime * 0.82 + pos.y * 0.9 + pos.z) * sway;
+    pos.z += cos(uTime * 0.70 + pos.y * 0.75 + pos.x) * sway;
+    float s = max(0.001, 1.0 - smoothstep(0.0, 0.65, uScatter));
+    pos.xz *= s;
+    pos.y = mix(3.4, pos.y, s);
+  } else if (uMode > 1.5 && uMode < 2.5) {
+    // Rigid sphere galaxy orbit: displace by ornament pivot center so spheres stay 100% round!
+    float k = smoothstep(0.0, 1.0, uScatter);
+    if (k > 0.001) {
+      vec3 c = aPivot;
+      vec3 local = pos - c;
+      float ang = atan(c.z, c.x) + k * 2.4 + uTime * 0.24 * k;
+      float r = length(c.xz);
+      float targetR = 2.4 + r * 2.0 + sin(aMat.y * 17.0) * 1.1;
+      float targetY = 3.25 + (c.y - 3.25) * 0.58 + cos(aMat.y * 13.0 + uTime * 0.7) * 0.75;
+      vec3 gCenter = vec3(cos(ang) * targetR, targetY, sin(ang) * targetR);
+      float s = mix(1.0, 0.92, k);
+      pos = mix(c, gCenter, k) + local * s;
+    }
+  }
+
+  vec4 w = uModel * vec4(pos, 1.0);
+  vWorld = w.xyz;
+  vNrm = mat3(uModel) * nrm;
+  vCol = aCol;
+  vMat = aMat;
+  gl_Position = uMVP * vec4(pos, 1.0);
+}`;
+
+const meshFs = `
+varying vec3 vWorld;
+varying vec3 vNrm;
+varying vec3 vCol;
+varying vec2 vMat;
+
+uniform vec3 uEye;
+uniform float uTime;
+uniform float uMode;
+uniform float uIntro;
+uniform float uScatter;
+uniform float uReflect;
+uniform float uPulseY;
+uniform float uPulseAmp;
+uniform vec3 uCoreDark;
+uniform vec3 uCoreMid;
+uniform vec3 uFoliageTip;
+uniform vec3 uLampCol;
+uniform vec3 uStarCol;
+uniform vec3 uFloorGlow;
+uniform vec3 uSkyTop;
+uniform vec3 uSkyHor;
+
+float hash13(vec3 p3) {
+  p3 = fract(p3 * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+float noise3(vec3 p) {
+  vec3 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(mix(hash13(i), hash13(i + vec3(1,0,0)), f.x),
+        mix(hash13(i + vec3(0,1,0)), hash13(i + vec3(1,1,0)), f.x), f.y),
+    mix(mix(hash13(i + vec3(0,0,1)), hash13(i + vec3(1,0,1)), f.x),
+        mix(hash13(i + vec3(0,1,1)), hash13(i + vec3(1,1,1)), f.x), f.y),
+    f.z
+  );
+}
+
+// High-contrast studio & fairy-light environment map for glossy jewel ornaments
+vec3 sampleEnv(vec3 R) {
+  float h = clamp(R.y * 0.5 + 0.5, 0.0, 1.0);
+  vec3 env = mix(uSkyHor * 0.85, uSkyTop * 1.1, smoothstep(0.30, 0.95, h));
+  // Warm golden horizon reflection stripe
+  float band = exp(-pow((R.y - 0.04) * 6.0, 2.0));
+  env += uLampCol * band * 0.58;
+  // Crisp twin key softboxes + crown glint
+  vec3 k1 = normalize(vec3(0.54, 0.66, 0.52));
+  vec3 k2 = normalize(vec3(-0.66, 0.36, -0.50));
+  vec3 k3 = normalize(vec3(0.04, 0.96, 0.24));
+  env += vec3(1.0, 0.97, 0.92) * pow(max(dot(R, k1), 0.0), 64.0) * 2.6;
+  env += uLampCol * pow(max(dot(R, k2), 0.0), 22.0) * 0.95;
+  env += uStarCol * pow(max(dot(R, k3), 0.0), 36.0) * 1.15;
+  // Tiny reflected fairy-light sparkles on the glass surface
+  float sp = sin(R.x * 18.0 + uTime * 0.8) * sin(R.y * 18.0) * sin(R.z * 18.0 - uTime * 0.6);
+  env += uLampCol * pow(max(sp, 0.0), 12.0) * 1.6;
+  return env;
+}
+
+void main() {
+  vec3 w = vWorld;
+  float yRef = uReflect > 0.5 ? -w.y : w.y;
+
+  if (uReflect > 0.5) {
+    if (w.y > -0.005 || w.y < -4.4) discard;
+  }
+
+  vec3 N = normalize(vNrm);
+  vec3 V = normalize(uEye - w);
+  if (dot(N, V) < 0.0) N = -N;
+
+  // Mode 3: 3D Bevel-Faceted Crystal-Gold Crown Star (crisp jewel facets!)
+  if (uMode > 2.5 && uMode < 3.5) {
+    float reveal = smoothstep(0.35, 0.95, uIntro);
+    if (reveal < 0.01) discard;
+    vec3 L1 = normalize(vec3(0.48, 0.72, 0.52));
+    vec3 L2 = normalize(vec3(-0.62, 0.28, -0.55));
+    float d1 = max(dot(N, L1), 0.0);
+    float d2 = max(dot(N, L2), 0.0);
+    vec3 H1 = normalize(L1 + V);
+    float spec = pow(max(dot(N, H1), 0.0), 48.0);
+    float fres = pow(1.0 - max(dot(N, V), 0.0), 2.4);
+    float pulse = 0.92 + 0.08 * sin(uTime * 2.6);
+    // Rich gold facet contrast: shadow facets stay warm deep amber-gold, lit facets blaze!
+    vec3 col = uStarCol * (0.42 + d1 * 1.05 + d2 * 0.35)
+             + vec3(1.0, 0.97, 0.90) * (spec * 1.65 + fres * 0.45);
+    col *= pulse * reveal;
+    float a = uReflect > 0.5 ? smoothstep(-4.4, -0.1, w.y) * 0.32 : 1.0;
+    gl_FragColor = vec4(col * a, a);
+    return;
+  }
+
+  // Mode 4: Silky Dark Mirror-Ice Plaza Floor (clean, refined reflection surface!)
+  if (uMode > 3.5) {
+    float r = length(w.xz);
+    float n1 = noise3(vec3(w.xz * 1.4, 0.4));
+    float n2 = noise3(vec3(w.xz * 5.5, 1.2));
+
+    // Deep dark obsidian-ice base so tree reflections shine cleanly
+    vec3 base = mix(uSkyTop * 0.55, uSkyHor * 0.92, smoothstep(0.8, 12.0, r));
+    // Very subtle velvety frost patina near the tree base
+    float frost = exp(-r * r * 0.08) * (0.4 + 0.6 * n1) * (0.65 + 0.35 * n2);
+    base += mix(uSkyHor, vec3(0.20, 0.25, 0.34), 0.5) * frost * 0.20;
+
+    // Warm golden light pool under the tree
+    float lightPool = exp(-r * r * 0.14) * (1.0 - uScatter * 0.45) * smoothstep(0.1, 0.95, uIntro);
+    base += uFloorGlow * lightPool * (0.28 + 0.08 * sin(uTime * 1.6));
+
+    // Wish ripple ring gliding across the ice
+    float waveRing = exp(-pow(r - (uPulseY * 1.1), 2.0) * 1.8) * uPulseAmp;
+    base += uStarCol * waveRing * 0.48;
+
+    // Soft contact shadow directly beneath the trunk & gifts
+    float ao = mix(0.42, 1.0, smoothstep(0.3, 2.3, r));
+    base *= ao;
+
+    // Rare subtle specular frost shimmer (smooth, no aliased horizontal streaks!)
+    float sheen = smoothstep(0.68, 0.96, n2) * exp(-r * 0.28) * 0.10;
+    base += mix(uFloorGlow, vec3(0.85, 0.92, 1.0), 0.65) * sheen;
+
+    // Subtle grazing Fresnel horizon sheen
+    float fres = pow(1.0 - max(dot(N, V), 0.0), 4.0);
+    base += uSkyHor * fres * 0.30;
+
+    // Semi-transparent mirror near tree so reflection shines crisply through
+    float mirrorAlpha = mix(0.46, 0.88, smoothstep(1.2, 8.5, r));
+    float edgeFade = smoothstep(16.5, 4.5, r);
+    gl_FragColor = vec4(base * edgeFade, mirrorAlpha * edgeFade);
+    return;
+  }
+
+  // Mode 1: Deep Velvet Conifer Shadow Core (gives 3D mass & contrast behind shimmering particle boughs)
+  if (uMode > 0.5 && uMode < 1.5) {
+    float vis = smoothstep(0.18, 0.85, uIntro) * (1.0 - smoothstep(0.02, 0.60, uScatter));
+    if (vis < 0.01) discard;
+
+    float n = noise3(w * vec3(4.2, 6.4, 4.2));
+    vec3 bumpedN = normalize(N + (vec3(n, noise3(w * 7.5), n) - 0.5) * 0.65);
+
+    float h = clamp(yRef / 7.0, 0.0, 1.0);
+    float rad = length(w.xz);
+    float depthAO = smoothstep(0.10, 1.85, rad) * 0.72 + 0.28;
+
+    // Keep core deeply saturated & velvety dark so golden particles & glossy baubles POP!
+    vec3 albedo = mix(uCoreDark, uCoreMid, clamp(h * 0.45 + n * 0.55, 0.0, 1.0));
+    vec3 moonDir = normalize(vec3(-0.35, 0.88, 0.32));
+    float ndl = clamp(dot(bumpedN, moonDir) * 0.48 + 0.52, 0.0, 1.0);
+    vec3 col = albedo * (vec3(0.28, 0.34, 0.46) + vec3(0.68, 0.78, 0.95) * ndl) * depthAO;
+
+    // Subtle warm glow seeping into the pine needles from the spiraling golden ribbon
+    float ribbonBand = 0.5 + 0.5 * sin(yRef * 4.8 - atan(w.z, w.x) * 2.0 + uTime * 1.2);
+    col += uLampCol * albedo * (0.45 + 0.95 * ribbonBand) * 1.25;
+
+    // Subtle moonlit needle-tip Fresnel rim
+    float rim = pow(1.0 - max(dot(bumpedN, V), 0.0), 3.0);
+    col += mix(uFoliageTip, uLampCol, 0.35) * rim * 0.16;
+
+    // Wish ripple wave
+    float pulseBand = exp(-pow(yRef - uPulseY, 2.0) * 2.2) * uPulseAmp;
+    col += uStarCol * pulseBand * 0.62;
+
+    if (uReflect > 0.5) {
+      float rf = smoothstep(-4.0, -0.05, w.y) * 0.24 * vis;
+      gl_FragColor = vec4(col * rf, rf);
+    } else {
+      gl_FragColor = vec4(col * vis, vis);
+    }
+    return;
+  }
+
+  // Mode 2: Blown-Glass & Satin Metallic Luxury Ornaments
+  if (uMode > 1.5 && uMode < 2.5) {
+    float vis = smoothstep(0.25, 0.92, uIntro);
+    if (vis < 0.01) discard;
+    float metal = vMat.x;
+    vec3 R = reflect(-V, N);
+    vec3 env = sampleEnv(R);
+    float ndv = max(dot(N, V), 0.0);
+    float fres = pow(1.0 - ndv, 3.6);
+
+    vec3 L = normalize(vec3(0.45, 0.78, 0.46));
+    float diff = clamp(dot(N, L) * 0.62 + 0.38, 0.0, 1.0);
+    vec3 H = normalize(L + V);
+    float spec = pow(max(dot(N, H), 0.0), 110.0);
+
+    // Rich deep jewel color in center, crisp specular & environment reflection on curved rim
+    vec3 baseDiff = vCol * (0.20 + 0.78 * diff);
+    vec3 metallicRefl = env * mix(vec3(1.0), vCol * 1.30, metal);
+    vec3 col = mix(baseDiff, metallicRefl, 0.28 + metal * 0.34 + fres * 0.46);
+    col += vec3(1.0, 0.97, 0.92) * spec * 1.55;
+    col += uLampCol * fres * 0.34;
+
+    float pulseBand = exp(-pow(yRef - uPulseY, 2.0) * 2.0) * uPulseAmp;
+    col += uStarCol * pulseBand * 0.80;
+
+    if (uReflect > 0.5) {
+      float rf = smoothstep(-4.0, -0.05, w.y) * 0.38 * vis;
+      gl_FragColor = vec4(col * rf, rf);
+    } else {
+      gl_FragColor = vec4(col * vis, vis);
+    }
+    return;
+  }
+
+  // Mode 0: Trunk & Theme-Harmonized Satin Gift Boxes
+  vec3 L1 = normalize(vec3(0.40, 0.85, 0.45));
+  vec3 L2 = normalize(vec3(-0.55, 0.45, -0.50));
+  float diff = clamp(dot(N, L1) * 0.62 + 0.38, 0.0, 1.0);
+  float rimL = max(dot(N, L2), 0.0);
+  vec3 H = normalize(L1 + V);
+  float specPow = mix(28.0, 88.0, vMat.x);
+  float spec = pow(max(dot(N, H), 0.0), specPow) * (0.14 + vMat.x * 0.95);
+  float fres = pow(1.0 - max(dot(N, V), 0.0), 3.2) * vMat.x * 0.38;
+
+  float warmGift = exp(-length(w.xz) * 0.48) * 0.46 * smoothstep(0.1, 0.9, uIntro);
+  vec3 col = vCol * (vec3(0.14, 0.18, 0.26) + vec3(0.76, 0.82, 0.92) * diff + uLampCol * (warmGift + rimL * 0.22));
+  col += vec3(1.0, 0.96, 0.88) * (spec + fres);
+
+  float vis = smoothstep(0.12, 0.72, uIntro) * (1.0 - smoothstep(0.0, 0.55, uScatter));
+  if (vis < 0.01) discard;
+  if (uReflect > 0.5) {
+    float rf = smoothstep(-2.4, -0.02, w.y) * 0.36 * vis;
+    gl_FragColor = vec4(col * rf, rf);
+  } else {
+    gl_FragColor = vec4(col * vis, vis);
+  }
+}`;
+
+// 3. High-Craft VFX Point Particle Shader (Crisp Pine Needles, Liquid Gold Ribbons, Jewel Fairy Lights, Snow)
+const pointVs = `
+attribute vec3 aPos;
+attribute vec3 aGal;
+attribute vec3 aMeta; // x = world size, y = phase, z = kind (0=needle, 1=ribbon, 2=fairy, 3=snow, 4=stardust)
+attribute vec3 aTint;
+
+uniform mat4 uVP;
+uniform float uTime;
+uniform float uIntro;
+uniform float uScatter;
+uniform float uReflect;
+uniform float uPointScale;
+uniform float uMaxPt;
+uniform float uPulseY;
+uniform float uPulseAmp;
+uniform vec3 uFoliageDark;
+uniform vec3 uFoliageMid;
+uniform vec3 uFoliageTip;
+uniform vec3 uRibbonA;
+uniform vec3 uRibbonB;
+uniform vec3 uStarCol;
+uniform vec3 uLampCol;
+
+varying vec3 vCol;
+varying float vAlpha;
+varying float vKind;
+varying float vTwinkle;
+
+void main() {
+  float kind = aMeta.z;
+  float phase = aMeta.y;
+  float baseSize = aMeta.x;
+  vec3 pos = aPos;
+
+  // Combine initial assemble swirl with user-controlled Galaxy Scatter!
+  float introSwirl = 1.0 - smoothstep(0.0, 1.0, uIntro);
+  float morph = clamp(uScatter + introSwirl * 0.55, 0.0, 1.0);
+
+  if (kind > 2.5 && kind < 3.5) {
+    // 3-layer parallax snow
+    float spd = 0.26 + phase * 0.68;
+    pos.y = mod(aPos.y - uTime * spd + 28.0, 14.2) - 0.2;
+    pos.x += sin(uTime * (0.34 + phase * 0.38) + aPos.z * 1.1) * 0.36;
+    pos.z += cos(uTime * (0.28 + phase * 0.34) + aPos.x * 1.1) * 0.30;
+    if (uReflect > 0.5) {
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      gl_PointSize = 0.0;
+      return;
+    }
+  } else if (kind > 3.5 && kind < 4.5) {
+    // Rising ambient magic stardust
+    pos.y = mod(aPos.y + uTime * (0.16 + phase * 0.22), 7.8) + 0.1;
+    float ang = uTime * (0.16 + phase * 0.20);
+    float ca = cos(ang), sa = sin(ang);
+    pos.xz = mat2(ca, -sa, sa, ca) * pos.xz;
+  } else {
+    // Tree particles: gentle breeze + smooth vortex galaxy morph
+    float sway = max(0.0, pos.y - 0.5) * 0.004;
+    pos.x += sin(uTime * 0.82 + pos.y * 0.9 + pos.z) * sway;
+    pos.z += cos(uTime * 0.70 + pos.y * 0.75 + pos.x) * sway;
+
+    if (morph > 0.001) {
+      float k = smoothstep(0.0, 1.0, morph);
+      float swirl = k * (2.2 + phase * 3.0) + uTime * 0.20 * uScatter;
+      float ca = cos(swirl), sa = sin(swirl);
+      vec3 g = aGal;
+      g.xz = mat2(ca, -sa, sa, ca) * g.xz;
+      g.y += sin(uTime * 0.9 + phase * 18.0) * 0.26 * k;
+      float arc = sin(k * 3.14159) * (0.55 + phase * 0.75);
+      pos = mix(pos, g, k) + vec3(0.0, arc * 0.35, 0.0);
+    }
+  }
+
+  float yRef = pos.y;
+  if (uReflect > 0.5) {
+    pos.y = -pos.y;
+  }
+
+  vec4 clip = uVP * vec4(pos, 1.0);
+  gl_Position = clip;
+
+  float dist = max(clip.w, 0.5);
+  float pt = baseSize * uPointScale / dist;
+
+  vec3 col = vec3(1.0);
+  float alpha = 1.0;
+  float tw = 1.0;
+
+  // Smooth bottom-to-top illumination during intro
+  float reveal = (kind > 2.5 && kind < 3.5)
+    ? 1.0
+    : smoothstep(phase * 0.65, phase * 0.65 + 0.35, uIntro * 1.05);
+
+  float wave = exp(-pow(yRef - uPulseY, 2.0) * 2.0) * uPulseAmp;
+
+  if (kind < 0.5) {
+    // Crisp lush pine bough needle & frosted crystal micro-particles
+    col = mix(uFoliageDark, uFoliageMid, aTint.x);
+    col = mix(col, uFoliageTip, aTint.y * 0.85);
+    float glint = pow(max(0.0, sin(uTime * (2.2 + aTint.z * 3.4) + phase * 71.0)), 8.0);
+    col += uRibbonB * aTint.z * (0.18 + glint * 1.25);
+    col += uStarCol * wave * 0.95;
+    pt *= 1.0 + wave * 0.28 + uScatter * 0.35;
+    alpha = (0.76 + 0.24 * aTint.y) * reveal;
+    tw = 0.84 + 0.16 * sin(uTime * 1.9 + phase * 43.0);
+  } else if (kind < 1.5) {
+    // Twin liquid-gold stardust ribbons (rich luminous molten gold stream with sparkling pulse!)
+    float flow = 0.5 + 0.5 * sin(phase * 28.0 - uTime * 3.4 + aTint.x * 6.283);
+    float sparkle = pow(max(0.0, sin(uTime * 4.5 + phase * 110.0 + aTint.y * 14.0)), 5.0);
+    col = mix(uRibbonA, uRibbonB, aTint.x * 0.40 + sparkle * 0.60);
+    col *= 0.68 + flow * 0.52 + sparkle * 1.15 + wave * 0.90;
+    pt *= 0.88 + flow * 0.30 + sparkle * 0.52 + wave * 0.30;
+    alpha = (0.72 + 0.28 * flow) * reveal;
+    tw = 0.80 + 0.20 * flow;
+  } else if (kind < 2.5) {
+    // Jewel fairy lights: crisp pinpoint bulbs with delicate twinkling diffraction stars
+    float blink = 0.52 + 0.48 * sin(uTime * (2.2 + aTint.z * 2.2) + phase * 57.0);
+    col = mix(aTint, uLampCol, 0.35);
+    col *= 0.96 + blink * 0.92 + wave * 1.25;
+    pt *= 0.92 + blink * 0.28 + wave * 0.38;
+    alpha = reveal;
+    tw = blink;
+  } else if (kind < 3.5) {
+    // 3-layer parallax snow (subtle foreground bokeh + crisp drifting snow)
+    col = mix(vec3(0.84, 0.91, 1.0), vec3(1.0, 0.98, 0.95), aTint.x);
+    alpha = aTint.y * smoothstep(-0.2, 1.1, pos.y) * smoothstep(14.0, 11.4, pos.y);
+    tw = 0.78 + 0.22 * sin(uTime * 2.0 + phase * 29.0);
+  } else {
+    // Delicate rising ambient stardust
+    float blink = pow(max(0.0, sin(uTime * 2.6 + phase * 41.0)), 3.0);
+    col = mix(uRibbonA, uStarCol, aTint.x) * (0.65 + blink * 0.95 + wave * 0.7);
+    alpha = smoothstep(0.1, 1.5, pos.y) * smoothstep(7.8, 5.2, pos.y) * (0.38 + 0.62 * blink);
+    tw = blink;
+  }
+
+  if (uReflect > 0.5) {
+    float rf = smoothstep(4.4, 0.05, yRef) * (kind < 0.5 ? 0.22 : 0.38);
+    alpha *= rf;
+    pt *= 1.15;
+  }
+
+  vCol = col;
+  vAlpha = alpha;
+  vKind = kind;
+  vTwinkle = tw;
+  gl_PointSize = alpha > 0.005 ? clamp(pt, 1.25, uMaxPt) : 0.0;
+}`;
+
+const pointFs = `
+varying vec3 vCol;
+varying float vAlpha;
+varying float vKind;
+varying float vTwinkle;
+
+void main() {
+  vec2 uv = gl_PointCoord * 2.0 - 1.0;
+  float r2 = dot(uv, uv);
+  if (r2 > 1.0 || vAlpha < 0.005) discard;
+  float r = sqrt(r2);
+  float edge = smoothstep(1.0, 0.15, r);
+
+  if (vKind < 0.5) {
+    // Sharp crystalline pine needle cluster dot
+    float core = exp(-r2 * 5.2) * edge;
+    float a = core * vAlpha * vTwinkle;
+    gl_FragColor = vec4(vCol * a, a);
+    return;
+  }
+
+  if (vKind < 1.5) {
+    // Liquid-gold ribbon micro-sparkle (pinpoint core + subtle golden shimmer)
+    float core = exp(-r2 * 13.0);
+    float halo = exp(-r2 * 3.6) * 0.30 * edge;
+    float star = (exp(-abs(uv.x) * 18.0) * exp(-abs(uv.y) * 3.6) +
+                  exp(-abs(uv.y) * 18.0) * exp(-abs(uv.x) * 3.6)) * 0.24 * edge;
+    float lum = (core + halo + star) * vAlpha;
+    vec3 c = mix(vCol, vec3(1.0, 0.96, 0.84), core * 0.42);
+    gl_FragColor = vec4(c * lum, lum);
+    return;
+  }
+
+  if (vKind < 2.5) {
+    // Crisp jewel fairy light + delicate 4-point optical diffraction star
+    float core = exp(-r2 * 18.0);
+    float glow = exp(-r2 * 3.8) * 0.40 * edge;
+    float spike = (exp(-abs(uv.x) * 20.0) * exp(-abs(uv.y) * 3.0) +
+                   exp(-abs(uv.y) * 20.0) * exp(-abs(uv.x) * 3.0)) * 0.42 * edge;
+    float lum = (core * 1.25 + glow + spike) * vAlpha;
+    vec3 c = mix(vCol, vec3(1.0, 0.98, 0.92), clamp(core * 0.72, 0.0, 1.0));
+    gl_FragColor = vec4(c * lum, lum);
+    return;
+  }
+
+  if (vKind < 3.5) {
+    // Soft bokeh snow disc
+    float disc = smoothstep(1.0, 0.30, r);
+    float soft = exp(-r2 * 3.0) * edge;
+    float a = mix(soft, disc * 0.65, 0.42) * vAlpha * vTwinkle;
+    gl_FragColor = vec4(vCol * a, a);
+    return;
+  }
+
+  // Delicate rising stardust cross
+  float core = exp(-r2 * 12.0);
+  float crossG = (exp(-abs(uv.x) * 16.0) * exp(-abs(uv.y) * 2.8) +
+                  exp(-abs(uv.y) * 16.0) * exp(-abs(uv.x) * 2.8)) * 0.45 * edge;
+  float a = (core + crossG) * vAlpha;
+  gl_FragColor = vec4(vCol * a, a);
+}`;
+
+// 4. Seamless Optical Star Flare Billboard (ZERO circular cutoff boundary!)
+const flareVs = `
+attribute vec2 aCorner;
+uniform mat4 uVP;
+uniform vec3 uCenter;
+uniform vec3 uRight;
+uniform vec3 uUp;
+uniform float uSize;
+varying vec2 vUv;
+
+void main() {
+  vec3 world = uCenter + uRight * aCorner.x * uSize + uUp * aCorner.y * uSize;
+  vUv = aCorner;
+  gl_Position = uVP * vec4(world, 1.0);
+}`;
+
+const flareFs = `
+varying vec2 vUv;
+uniform float uTime;
+uniform float uIntensity;
+uniform vec3 uStarCol;
+
+void main() {
+  float r = length(vUv);
+  if (r >= 1.0 || uIntensity < 0.005) discard;
+
+  // Smooth zero-boundary falloff (strictly 0 at r = 1 -> ZERO visible ring!)
+  float mask = pow(max(0.0, 1.0 - r), 2.4);
+  float radial = (exp(-r * r * 11.0) * 0.65 + exp(-r * 5.2) * 0.22) * mask;
+
+  // Crisp subtle rotating 4-point primary + diagonal diamond diffraction rays
+  float ang = uTime * 0.14;
+  float ca = cos(ang), sa = sin(ang);
+  vec2 p = mat2(ca, -sa, sa, ca) * vUv;
+  float mainCross = (exp(-abs(p.x) * 34.0) * exp(-abs(p.y) * 3.4)
+                   + exp(-abs(p.y) * 34.0) * exp(-abs(p.x) * 3.4)) * 0.52;
+
+  vec2 d = mat2(0.7071, -0.7071, 0.7071, 0.7071) * p;
+  float diagCross = (exp(-abs(d.x) * 40.0) * exp(-abs(d.y) * 5.8)
+                   + exp(-abs(d.y) * 40.0) * exp(-abs(d.x) * 5.8)) * 0.34;
+
+  // Delicate horizontal cinema anamorphic lens streak
+  float anamorphic = exp(-abs(vUv.y) * 46.0) * exp(-abs(vUv.x) * 2.6) * 0.42;
+
+  float glow = (radial + (mainCross + diagCross + anamorphic) * mask) * uIntensity;
+  float pulse = 0.90 + 0.10 * sin(uTime * 2.6);
+  vec3 col = mix(uStarCol, vec3(1.0, 0.97, 0.90), clamp(radial * 0.75 + anamorphic * 0.55, 0.0, 1.0));
+  gl_FragColor = vec4(col * glow * pulse, glow);
+}`;
+
+// 5. Dual-Scale Physical Bloom + Filmic ACES Composite
+const passVs = `
+attribute vec2 aPos;
+attribute vec2 aUv;
+varying vec2 vUv;
+void main() {
+  vUv = aUv;
+  gl_Position = vec4(aPos, 0.0, 1.0);
+}`;
+
+const brightFs = `
+varying vec2 vUv;
+uniform sampler2D uTex;
+void main() {
+  vec3 c = texture2D(uTex, vUv).rgb;
+  float l = max(c.r, max(c.g, c.b));
+  float knee = 0.28;
+  float thresh = 0.62;
+  float soft = clamp(l - thresh + knee, 0.0, 2.0 * knee);
+  soft = (soft * soft) / (4.0 * knee + 0.0001);
+  float contrib = max(soft, l - thresh) / max(l, 0.0001);
+  gl_FragColor = vec4(c * contrib, 1.0);
+}`;
+
+const blurFs = `
+varying vec2 vUv;
+uniform sampler2D uTex;
+uniform vec2 uDir;
+void main() {
+  vec3 c = texture2D(uTex, vUv).rgb * 0.227027;
+  c += texture2D(uTex, vUv + uDir * 1.384615).rgb * 0.316216;
+  c += texture2D(uTex, vUv - uDir * 1.384615).rgb * 0.316216;
+  c += texture2D(uTex, vUv + uDir * 3.230769).rgb * 0.070270;
+  c += texture2D(uTex, vUv - uDir * 3.230769).rgb * 0.070270;
+  gl_FragColor = vec4(c, 1.0);
+}`;
+
+const compFs = `
+varying vec2 vUv;
+uniform sampler2D uScene;
+uniform sampler2D uBloomTight;
+uniform sampler2D uBloomWide;
+uniform float uAspect;
+uniform float uTime;
+
+vec3 aces(vec3 x) {
+  return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+float hash12(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+
+void main() {
+  vec3 scene = texture2D(uScene, vUv).rgb;
+  vec3 tight = texture2D(uBloomTight, vUv).rgb;
+  vec3 wide  = texture2D(uBloomWide,  vUv).rgb;
+
+  // Refined cinema bloom: radiant warm starlight & ribbon glow without muddying contrast
+  vec3 col = scene + tight * 0.56 + wide * 0.42;
+
+  // Subtle dark editorial vignette
+  vec2 p = (vUv - 0.5) * vec2(min(uAspect, 1.35), 1.0);
+  float vig = smoothstep(1.22, 0.30, length(p));
+  col *= mix(0.66, 1.0, vig);
+
+  // Filmic ACES tone mapping + gamma + subtle OLED anti-banding dither
+  col = aces(col * 1.08);
+  col = pow(max(col, 0.0), vec3(0.4545));
+  float dither = (hash12(gl_FragCoord.xy + fract(uTime) * 17.0) - 0.5) / 255.0;
+  col += dither;
+
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+let skyProg, meshProg, pointProg, flareProg, brightProg, blurProg, compProg;
+try {
+  skyProg    = createProgram(skyVs, skyFs);
+  meshProg   = createProgram(meshVs, meshFs);
+  pointProg  = createProgram(pointVs, pointFs);
+  flareProg  = createProgram(flareVs, flareFs);
+  brightProg = createProgram(passVs, brightFs);
+  blurProg   = createProgram(passVs, blurFs);
+  compProg   = createProgram(passVs, compFs);
+} catch (e) {
+  showError(e.message || e);
+  return;
+}
+
+// ------------------------------------------------------------
+// Procedural 3D Geometry & Luxury Particle Builders
+// ------------------------------------------------------------
+
+function treeRadiusAt(y) {
+  const h = clamp((y - 0.52) / 6.55, 0, 1);
+  const baseProfile = Math.pow(1 - h, 1.06) * 2.45;
+  const tierWave = 1 + 0.13 * Math.sin(h * Math.PI * 16.0);
+  return Math.max(0.03, baseProfile * tierWave);
+}
+
+function createMeshBuilder() {
+  const data = []; // 14 floats per vertex: pos(3), nrm(3), col(3), mat(2), pivot(3)
+  return {
+    data,
+    tri(ps, ns, cs, m0, m1, pivot) {
+      const pv = pivot || [0, 0, 0];
+      for (let i = 0; i < 3; i++) {
+        const p = ps[i], n = ns[i], c = cs[i];
+        data.push(
+          p[0], p[1], p[2],
+          n[0], n[1], n[2],
+          c[0], c[1], c[2],
+          m0, m1,
+          pv[0], pv[1], pv[2]
+        );
+      }
+    },
+    upload() {
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+      return { buf, count: data.length / 14 };
+    }
+  };
+}
+
+function makeIco(subdivisions) {
+  const t = (1 + Math.sqrt(5)) / 2;
+  const verts = [
+    [-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],
+    [0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],
+    [t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]
+  ].map(normalize);
+  let faces = [
+    [0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],
+    [1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],
+    [3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],
+    [4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]
+  ];
+  for (let s = 0; s < subdivisions; s++) {
+    const cache = new Map();
+    const mid = (i, j) => {
+      const k = i < j ? (i << 16) | j : (j << 16) | i;
+      if (cache.has(k)) return cache.get(k);
+      const v = normalize(add(verts[i], verts[j]));
+      const idx = verts.length;
+      verts.push(v);
+      cache.set(k, idx);
+      return idx;
+    };
+    const next = [];
+    for (const [a, b, c] of faces) {
+      const ab = mid(a, b), bc = mid(b, c), ca = mid(c, a);
+      next.push([a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]);
+    }
+    faces = next;
+  }
+  const probe = cross(sub(verts[faces[0][1]], verts[faces[0][0]]), sub(verts[faces[0][2]], verts[faces[0][0]]));
+  const c0 = add(add(verts[faces[0][0]], verts[faces[0][1]]), verts[faces[0][2]]);
+  if (dot(probe, c0) < 0) faces = faces.map(([a, b, c]) => [a, c, b]);
+  return { verts, faces };
+}
+const ICO_SMOOTH = makeIco(2);
+const ICO_LOW = makeIco(1);
+
+function addSphere(mesh, center, radius, color, metal, idVal, smooth = true, pivot = null) {
+  const ico = smooth ? ICO_SMOOTH : ICO_LOW;
+  const pv = pivot || center;
+  for (const [ia, ib, ic] of ico.faces) {
+    const ns = [ico.verts[ia], ico.verts[ib], ico.verts[ic]];
+    const ps = ns.map(n => [
+      center[0] + n[0] * radius,
+      center[1] + n[1] * radius,
+      center[2] + n[2] * radius
+    ]);
+    mesh.tri(ps, ns, [color, color, color], metal, idVal, pv);
+  }
+}
+
+function addCylinder(mesh, y0, y1, r0, r1, seg, col0, col1, spec = 0.12) {
+  for (let i = 0; i < seg; i++) {
+    const a0 = (i / seg) * Math.PI * 2;
+    const a1 = ((i + 1) / seg) * Math.PI * 2;
+    const p = (y, r, a) => [Math.cos(a) * r, y, Math.sin(a) * r];
+    const slope = (r0 - r1) / Math.max(0.001, y1 - y0);
+    const n0 = normalize([Math.cos(a0), slope, Math.sin(a0)]);
+    const n1 = normalize([Math.cos(a1), slope, Math.sin(a1)]);
+    const b0 = p(y0, r0, a0), b1 = p(y0, r0, a1);
+    const t0 = p(y1, r1, a0), t1 = p(y1, r1, a1);
+    mesh.tri([b0, t0, b1], [n0, n0, n1], [col0, col1, col0], spec, 0);
+    mesh.tri([b1, t0, t1], [n1, n0, n1], [col0, col1, col1], spec, 0);
+  }
+}
+
+function addBox(mesh, center, size, color, rot, spec) {
+  const faces = [
+    { n: [0, 0,  1], q: [[-1,-1, 1],[ 1,-1, 1],[ 1, 1, 1],[-1, 1, 1]] },
+    { n: [0, 0, -1], q: [[ 1,-1,-1],[-1,-1,-1],[-1, 1,-1],[ 1, 1,-1]] },
+    { n: [ 1, 0, 0], q: [[ 1,-1, 1],[ 1,-1,-1],[ 1, 1,-1],[ 1, 1, 1]] },
+    { n: [-1, 0, 0], q: [[-1,-1,-1],[-1,-1, 1],[-1, 1, 1],[-1, 1,-1]] },
+    { n: [0,  1, 0], q: [[-1, 1, 1],[ 1, 1, 1],[ 1, 1,-1],[-1, 1,-1]] },
+    { n: [0, -1, 0], q: [[-1,-1,-1],[ 1,-1,-1],[ 1,-1, 1],[-1,-1, 1]] }
+  ];
+  const ca = Math.cos(rot), sa = Math.sin(rot);
+  const xf = (p) => {
+    const x = p[0] * size[0] * 0.5, y = p[1] * size[1] * 0.5, z = p[2] * size[2] * 0.5;
+    return [center[0] + x * ca - z * sa, center[1] + y, center[2] + x * sa + z * ca];
+  };
+  const nf = (n) => normalize([n[0] * ca - n[2] * sa, n[1], n[0] * sa + n[2] * ca]);
+  for (const f of faces) {
+    const p = f.q.map(xf);
+    const n = nf(f.n);
+    mesh.tri([p[0], p[1], p[2]], [n, n, n], [color, color, color], spec, 0);
+    mesh.tri([p[0], p[2], p[3]], [n, n, n], [color, color, color], spec, 0);
+  }
+}
+
+// 1) Recessed Velvet Conifer Core (interior 3D occlusion volume hidden softly inside dense needle particles)
+const coreBuilder = createMeshBuilder();
+const CORE_TIERS = 10;
+for (let ti = 0; ti < CORE_TIERS; ti++) {
+  const f0 = ti / CORE_TIERS;
+  const f1 = Math.min(1, (ti + 1.35) / CORE_TIERS);
+  const y0 = lerp(0.56, 6.72, f0);
+  const y1 = lerp(0.56, 7.05, f1);
+  const r0 = treeRadiusAt(y0) * 0.80;
+  const r1 = ti === CORE_TIERS - 1 ? 0.02 : treeRadiusAt(y1) * 0.44;
+  const lobes = Math.max(5, Math.round(lerp(12, 5, f0)));
+  const phase = ti * 1.19;
+  const seg = PHONE ? 44 : 56;
+  const stacks = 5;
+  const pos = [];
+  const grid = [];
+
+  for (let i = 0; i <= stacks; i++) {
+    const v = i / stacks;
+    const y = lerp(y0, y1, v);
+    const rb = lerp(r0, r1, Math.pow(v, 0.90));
+    const row = [];
+    for (let j = 0; j <= seg; j++) {
+      const a = (j / seg) * Math.PI * 2;
+      const lobe = 0.5 + 0.5 * Math.sin(a * lobes + phase);
+      const lobe2 = 0.5 + 0.5 * Math.sin(a * lobes * 2.0 - phase * 1.4);
+      const scallop = 0.80 + 0.16 * Math.pow(lobe, 0.7) + 0.05 * lobe2;
+      const r = rb * lerp(scallop, 1.0, v * 0.65);
+      const droop = (1 - v) * 0.22 * (0.65 + 0.35 * lobe) * (1 - f0 * 0.5);
+      row.push(pos.length);
+      pos.push([Math.cos(a) * r, y - droop, Math.sin(a) * r]);
+    }
+    grid.push(row);
+  }
+  const idx = [];
+  for (let i = 0; i < stacks; i++) {
+    for (let j = 0; j < seg; j++) {
+      const a = grid[i][j], b = grid[i][j + 1], c = grid[i + 1][j], d = grid[i + 1][j + 1];
+      idx.push(a, c, b, b, c, d);
+    }
+  }
+  const nrms = pos.map(() => [0, 0, 0]);
+  for (let i = 0; i < idx.length; i += 3) {
+    const ia = idx[i], ib = idx[i + 1], ic = idx[i + 2];
+    const fn = cross(sub(pos[ib], pos[ia]), sub(pos[ic], pos[ia]));
+    for (const k of [ia, ib, ic]) {
+      nrms[k][0] += fn[0]; nrms[k][1] += fn[1]; nrms[k][2] += fn[2];
+    }
+  }
+  let orient = 0;
+  for (let i = 0; i < pos.length; i++) orient += nrms[i][0] * pos[i][0] + nrms[i][2] * pos[i][2];
+  const flip = orient < 0 ? -1 : 1;
+  for (let i = 0; i < idx.length; i += 3) {
+    const ids = [idx[i], idx[i + 1], idx[i + 2]];
+    const ps = ids.map(k => pos[k]);
+    const ns = ids.map(k => normalize([nrms[k][0] * flip, nrms[k][1] * flip, nrms[k][2] * flip]));
+    coreBuilder.tri(ps, ns, [[1,1,1],[1,1,1],[1,1,1]], 0.1, 0);
+  }
+}
+
+// 2) Theme-Harmonized Trunk & Luxury Satin Gift Boxes
+const giftLayouts = [
+  { a:  0.42, r: 1.56, s: [0.64, 0.46, 0.54], rot:  0.28 },
+  { a:  1.45, r: 1.74, s: [0.50, 0.36, 0.46], rot:  0.72 },
+  { a:  2.38, r: 1.42, s: [0.42, 0.52, 0.42], rot: -0.35 },
+  { a: -0.58, r: 1.68, s: [0.70, 0.38, 0.52], rot:  0.18 },
+  { a:  3.48, r: 1.58, s: [0.46, 0.36, 0.46], rot:  1.05 },
+  { a: -1.55, r: 1.50, s: [0.52, 0.42, 0.44], rot: -0.60 }
+];
+function buildPropsForTheme(theme) {
+  const b = createMeshBuilder();
+  addCylinder(b, 0.0, 1.25, 0.27, 0.15, 20, [0.14, 0.08, 0.045], [0.22, 0.12, 0.065], 0.10);
+  giftLayouts.forEach((g, idx) => {
+    const pal = theme.gifts[idx % theme.gifts.length];
+    const gx = Math.cos(g.a) * g.r, gz = Math.sin(g.a) * g.r;
+    const c = [gx, g.s[1] * 0.5 + 0.01, gz];
+    addBox(b, c, g.s, pal.col, g.rot, 0.20);
+    addBox(b, [gx, g.s[1] - 0.04, gz], [g.s[0] * 1.05, 0.09, g.s[2] * 1.05], pal.col.map(v => v * 1.12), g.rot, 0.28);
+    addBox(b, c, [g.s[0] * 0.14, g.s[1] * 1.04, g.s[2] * 1.07], pal.rib, g.rot, 0.88);
+    addBox(b, c, [g.s[0] * 1.07, g.s[1] * 1.04, g.s[2] * 0.14], pal.rib, g.rot, 0.88);
+    const by = g.s[1] + 0.055;
+    const ca = Math.cos(g.rot), sa = Math.sin(g.rot);
+    addSphere(b, [gx + ca * 0.055, by, gz + sa * 0.055], 0.055, pal.rib, 0.90, 0, false);
+    addSphere(b, [gx - ca * 0.055, by, gz - sa * 0.055], 0.055, pal.rib, 0.90, 0, false);
+  });
+  return b.upload();
+}
+
+// 3) Seamless Dark Mirror-Ice Floor
+const groundBuilder = createMeshBuilder();
+{
+  const S = 18.0;
+  const up = [0, 1, 0];
+  const w = [1, 1, 1];
+  groundBuilder.tri([[-S, 0, -S], [-S, 0, S], [S, 0, S]], [up, up, up], [w, w, w], 0, 0);
+  groundBuilder.tri([[-S, 0, -S], [S, 0, S], [S, 0, -S]], [up, up, up], [w, w, w], 0, 0);
+}
+
+// 4) 3D Bevel-Faceted Crystal-Gold Crown Star (sharp sculpted facets catching golden light)
+const starBuilder = createMeshBuilder();
+(function buildCrownStar() {
+  const outer = 0.56, inner = 0.21, depth = 0.18;
+  const ring = [];
+  for (let i = 0; i < 10; i++) {
+    const a = Math.PI / 2 + (i * Math.PI) / 5;
+    const r = i % 2 === 0 ? outer : inner;
+    ring.push([Math.cos(a) * r, Math.sin(a) * r, 0]);
+  }
+  const frontPeak = [0, 0,  depth];
+  const backPeak  = [0, 0, -depth];
+  const white = [1, 1, 1];
+  const pushFacet = (p0, p1, p2) => {
+    const n = normalize(cross(sub(p1, p0), sub(p2, p0)));
+    starBuilder.tri([p0, p1, p2], [n, n, n], [white, white, white], 1.0, 0);
+  };
+  for (let i = 0; i < 10; i++) {
+    const a = ring[i], b = ring[(i + 1) % 10];
+    pushFacet(frontPeak, a, b);
+    pushFacet(backPeak,  b, a);
+  }
+  const o2 = 0.34, i2 = 0.11, d2 = 0.22;
+  const r2 = [];
+  for (let i = 0; i < 10; i++) {
+    const a = Math.PI / 2 + Math.PI / 5 + (i * Math.PI) / 5;
+    const r = i % 2 === 0 ? o2 : i2;
+    r2.push([Math.cos(a) * r, Math.sin(a) * r, 0]);
+  }
+  for (let i = 0; i < 10; i++) {
+    const a = r2[i], b = r2[(i + 1) % 10];
+    pushFacet([0, 0,  d2], a, b);
+    pushFacet([0, 0, -d2], b, a);
+  }
+})();
+
+// 5) Blown-Glass & Satin Metallic Ornaments (nestled naturally on lush conifer boughs!)
+const ornamentPlacements = [];
+{
+  const total = 76;
+  const goldenAngle = 2.39996323;
+  for (let i = 0; i < total; i++) {
+    const t = (i + 0.5) / total;
+    const y = lerp(0.88, 6.38, Math.pow(t, 0.85));
+    const a = i * goldenAngle + randRange(-0.12, 0.12);
+    const rTree = treeRadiusAt(y);
+    // Nest snugly onto the outer bough tips (never floating in mid-air!)
+    const r = rTree * randRange(0.76, 0.89);
+    const radius = lerp(0.132, 0.068, t) * randRange(0.86, 1.15);
+    ornamentPlacements.push({
+      pos: [Math.cos(a) * r, y - 0.03, Math.sin(a) * r],
+      radius,
+      paletteIdx: i % 6,
+      metal: (i % 3 === 0) ? 0.94 : 0.62,
+      id: rand()
+    });
+  }
+}
+function buildOrnamentsForTheme(theme) {
+  const b = createMeshBuilder();
+  const capCol = theme.starCol;
+  for (const o of ornamentPlacements) {
+    const col = theme.ornaments[o.paletteIdx % theme.ornaments.length];
+    addSphere(b, o.pos, o.radius, col, o.metal, o.id, true, o.pos);
+    // Pass o.pos as pivot for the crown cap too so ball + cap move together rigidly!
+    addSphere(b, [o.pos[0], o.pos[1] + o.radius * 0.94, o.pos[2]], o.radius * 0.24, capCol, 0.98, o.id, false, o.pos);
+  }
+  return b.upload();
+}
+
+// 6) High-Density Precision VFX Particle Systems (26,000+ crisp micro-particles!)
+function galaxyPos(heightNorm, armSeed) {
+  const arm = Math.floor(armSeed * 3.0);
+  const r = 1.4 + Math.pow(rand(), 0.72) * 7.8;
+  const theta = arm * (Math.PI * 2 / 3) + r * 0.62 + randRange(-0.42, 0.42);
+  const y = 3.3 + (rand() - 0.5) * (2.3 / (1 + r * 0.24)) + (heightNorm - 0.5) * 1.1;
+  return [Math.cos(theta) * r, y, Math.sin(theta) * r];
+}
+function pushPoint(arr, pos, gal, size, phase, kind, tint) {
+  arr.push(
+    pos[0], pos[1], pos[2],
+    gal[0], gal[1], gal[2],
+    size, phase, kind,
+    tint[0], tint[1], tint[2]
+  );
+}
+
+const opaquePts = [];
+const glowPts = [];
+const snowPts = [];
+
+// 6A. Dense Arching Conifer Pine Boughs & Frosted Crystalline Tips (lush volumetric conifer foliage!)
+const boughTiers = PHONE ? 20 : 24;
+const particlesPerBough = PHONE ? 96 : 136;
+for (let ti = 0; ti < boughTiers; ti++) {
+  const f = ti / (boughTiers - 1);
+  const yBase = lerp(0.70, 6.92, f);
+  const maxR = treeRadiusAt(yBase) * 1.02;
+  const boughCount = Math.max(5, Math.round(lerp(22, 6, f)));
+
+  for (let bi = 0; bi < boughCount; bi++) {
+    const baseAngle = (bi / boughCount) * Math.PI * 2 + ti * 0.61 + randRange(-0.08, 0.08);
+    const boughLen = maxR * randRange(0.86, 1.04);
+    const droopAmt = lerp(0.42, 0.08, f) * randRange(0.82, 1.16);
+
+    for (let k = 0; k < particlesPerBough; k++) {
+      const s = Math.pow(rand(), 0.56); // dense plush foliage wrapping right over the core & outer boughs
+      const twigSpread = (rand() - 0.5) * lerp(0.36, 0.14, f) * (0.28 + s * 0.85);
+      const a = baseAngle + twigSpread;
+      const r = boughLen * (0.48 + 0.52 * s);
+      const droop = droopAmt * s * s - (s > 0.80 ? (s - 0.80) * 0.22 : 0);
+      const thickness = (rand() - 0.5) * lerp(0.22, 0.07, f) * (1.05 - s * 0.42);
+      const y = yBase - droop + thickness;
+      const x = Math.cos(a) * r;
+      const z = Math.sin(a) * r;
+
+      const hNorm = clamp((y - 0.4) / 6.7, 0, 1);
+      const isTip = s > 0.78 ? (s - 0.78) / 0.22 : 0;
+      const frost = isTip * (rand() > 0.54 ? randRange(0.32, 0.88) : 0.10);
+      const goldGlint = (s > 0.76 && rand() > 0.86) ? randRange(0.55, 1.0) : 0;
+      // Rich plush base needles + crisp pinpoint tips!
+      const isSoftFoliage = k % 3 === 0;
+      const size = lerp(isSoftFoliage ? 0.088 : 0.052, isSoftFoliage ? 0.054 : 0.034, f)
+                 * randRange(0.70, 1.28) * (goldGlint > 0 ? 1.25 : 1.0);
+
+      pushPoint(
+        opaquePts,
+        [x, y, z],
+        galaxyPos(hNorm, rand()),
+        size,
+        hNorm,
+        0,
+        [clamp(s * 0.88 + randRange(-0.1, 0.14), 0, 1), clamp(frost, 0, 1), goldGlint]
+      );
+    }
+  }
+}
+
+// 6B. Twin Liquid-Gold Stardust Ribbons (graceful luminous golden stream spiraling from ice to crown star!)
+const ribbonCount = PHONE ? 3400 : 4800;
+for (let strand = 0; strand < 2; strand++) {
+  const strandOffset = strand * Math.PI;
+  const turns = 5.2;
+  for (let i = 0; i < ribbonCount / 2; i++) {
+    const t = i / (ribbonCount / 2 - 1);
+    const y = lerp(0.54, 7.06, t);
+    const a = t * Math.PI * 2 * turns + strandOffset;
+    const baseR = treeRadiusAt(y) * (1.01 + 0.025 * Math.sin(t * 22.0)) + 0.05;
+    const isHaloDust = rand() > 0.58;
+    const widthScale = lerp(1.0, 0.34, t);
+    const spreadR = (isHaloDust ? randRange(-0.15, 0.19) : randRange(-0.032, 0.032)) * widthScale;
+    const spreadY = (isHaloDust ? randRange(-0.13, 0.13) : randRange(-0.036, 0.036)) * widthScale;
+    const spreadA = (isHaloDust ? randRange(-0.10, 0.10) : randRange(-0.022, 0.022)) * widthScale;
+    const r = Math.max(0.05, baseR + spreadR);
+    const pos = [Math.cos(a + spreadA) * r, y + spreadY, Math.sin(a + spreadA) * r];
+    const size = (isHaloDust ? randRange(0.026, 0.054) : randRange(0.038, 0.078)) * lerp(1.0, 0.68, t);
+
+    pushPoint(
+      glowPts,
+      pos,
+      galaxyPos(t, (strand + rand()) / 2),
+      size,
+      t,
+      1,
+      [rand(), rand(), strand]
+    );
+  }
+}
+
+// 6C. Jewel Fairy Lights nestled among boughs (pin-sharp glowing bulbs!)
+const fairyCount = PHONE ? 230 : 320;
+const goldenAngle = 2.39996323;
+const defaultBulbs = THEMES[0].bulbs;
+for (let i = 0; i < fairyCount; i++) {
+  const t = (i + 0.3) / fairyCount;
+  const y = lerp(0.68, 6.82, Math.pow(t, 0.86));
+  const a = i * goldenAngle * 1.37 + randRange(-0.18, 0.18);
+  const r = treeRadiusAt(y) * randRange(0.80, 1.00);
+  const pos = [Math.cos(a) * r, y + randRange(-0.04, 0.04), Math.sin(a) * r];
+  const col = defaultBulbs[i % defaultBulbs.length];
+  const size = randRange(0.092, 0.165) * lerp(1.0, 0.72, t);
+
+  pushPoint(
+    glowPts,
+    pos,
+    galaxyPos(t, rand()),
+    size,
+    t,
+    2,
+    [col[0], col[1], col[2]]
+  );
+}
+
+// 6D. Rising Ambient Magic Stardust + Delicate Ice-Floor Frost Glints (crisp circles, zero streaking!)
+const dustCount = PHONE ? 150 : 220;
+for (let i = 0; i < dustCount; i++) {
+  const a = rand() * Math.PI * 2;
+  const r = randRange(0.9, 3.8);
+  const y = rand() * 7.6;
+  pushPoint(
+    glowPts,
+    [Math.cos(a) * r, y, Math.sin(a) * r],
+    [Math.cos(a) * r * 1.5, y, Math.sin(a) * r * 1.5],
+    randRange(0.038, 0.085),
+    rand(),
+    4,
+    [rand(), rand(), rand()]
+  );
+}
+for (let i = 0; i < (PHONE ? 45 : 75); i++) {
+  const a = rand() * Math.PI * 2;
+  const r = 1.6 + Math.pow(rand(), 0.7) * 5.6;
+  const x = Math.cos(a) * r, z = Math.sin(a) * r;
+  pushPoint(
+    glowPts,
+    [x, 0.02, z],
+    [x * 1.3, 0.25 + rand() * 1.8, z * 1.3],
+    randRange(0.030, 0.062),
+    rand(),
+    1,
+    [0.9, rand(), 0]
+  );
+}
+
+// 6E. 3-Layer Parallax Snow (crisp distant/mid flakes + few gentle foreground bokeh flakes)
+const snowCount = PHONE ? 240 : 380;
+for (let i = 0; i < snowCount; i++) {
+  const layer = i < snowCount * 0.05 ? 2 : (i < snowCount * 0.38 ? 1 : 0);
+  const spread = layer === 2 ? 9.0 : 16.5;
+  const x = (rand() - 0.5) * spread;
+  const z = (rand() - 0.5) * spread;
+  const y = rand() * 14.2;
+  const size = layer === 2 ? randRange(0.18, 0.34) : (layer === 1 ? randRange(0.055, 0.10) : randRange(0.025, 0.05));
+  const opacity = layer === 2 ? randRange(0.14, 0.26) : (layer === 1 ? randRange(0.50, 0.80) : randRange(0.32, 0.62));
+  pushPoint(
+    snowPts,
+    [x, y, z],
+    [x, y, z],
+    size,
+    rand(),
+    3,
+    [rand(), opacity, layer]
+  );
+}
+
+function uploadPoints(arr) {
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
+  return { buf, count: arr.length / 12 };
+}
+
+const gpu = {
+  core: coreBuilder.upload(),
+  props: THEMES.map(buildPropsForTheme),
+  ground: groundBuilder.upload(),
+  star: starBuilder.upload(),
+  ornaments: THEMES.map(buildOrnamentsForTheme),
+  opaquePts: uploadPoints(opaquePts),
+  glowPts: uploadPoints(glowPts),
+  snowPts: uploadPoints(snowPts)
+};
+
+// Quads
+const quadBuf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+  -1,-1, 0,0,   1,-1, 1,0,  -1, 1, 0,1,
+  -1, 1, 0,1,   1,-1, 1,0,   1, 1, 1,1
+]), gl.STATIC_DRAW);
+
+const flareBuf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, flareBuf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+  -1,-1,  1,-1, -1, 1,
+  -1, 1,  1,-1,  1, 1
+]), gl.STATIC_DRAW);
+
+const maxAttribs = gl.getParameter(gl.MAX_VERTEX_ATTRIBS);
+function disableAllAttribs() {
+  for (let i = 0; i < maxAttribs; i++) gl.disableVertexAttribArray(i);
+}
+
+function bindMesh(prog, item) {
+  disableAllAttribs();
+  gl.bindBuffer(gl.ARRAY_BUFFER, item.buf);
+  const bind = (name, size, off) => {
+    const loc = prog.a(name);
+    if (loc < 0) return;
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 56, off);
+  };
+  bind('aPos',   3, 0);
+  bind('aNrm',   3, 12);
+  bind('aCol',   3, 24);
+  bind('aMat',   2, 36);
+  bind('aPivot', 3, 44);
+}
+
+function bindPoints(prog, item) {
+  disableAllAttribs();
+  gl.bindBuffer(gl.ARRAY_BUFFER, item.buf);
+  const bind = (name, size, off) => {
+    const loc = prog.a(name);
+    if (loc < 0) return;
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 48, off);
+  };
+  bind('aPos',  3, 0);
+  bind('aGal',  3, 12);
+  bind('aMeta', 3, 24);
+  bind('aTint', 3, 36);
+}
+
+function drawQuad(prog) {
+  disableAllAttribs();
+  gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+  const p = prog.a('aPos'), u = prog.a('aUv');
+  if (p >= 0) { gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 16, 0); }
+  if (u >= 0) { gl.enableVertexAttribArray(u); gl.vertexAttribPointer(u, 2, gl.FLOAT, false, 16, 8); }
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+}
+
+// ------------------------------------------------------------
+// Offscreen Targets
+// ------------------------------------------------------------
+function makeTex(w, h) {
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return tex;
+}
+function makeTarget(w, h, withDepth) {
+  const fbo = gl.createFramebuffer();
+  const color = makeTex(w, h);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, color, 0);
+  let depth = null;
+  if (withDepth) {
+    depth = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
+  }
+  const st = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+  if (st !== gl.FRAMEBUFFER_COMPLETE) throw new Error('FBO incomplete: ' + st);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return { fbo, color, depth, w, h };
+}
+function freeTarget(t) {
+  if (!t) return;
+  gl.deleteFramebuffer(t.fbo);
+  gl.deleteTexture(t.color);
+  if (t.depth) gl.deleteRenderbuffer(t.depth);
+}
+
+let sceneT = null, bloom1A = null, bloom1B = null, bloom2A = null, bloom2B = null;
+let viewW = 2, viewH = 2;
+
+function resize() {
+  const cap = PHONE ? 1.85 : 2.0;
+  const dpr = Math.min(window.devicePixelRatio || 1, cap);
+  viewW = Math.max(2, Math.floor(canvas.clientWidth * dpr));
+  viewH = Math.max(2, Math.floor(canvas.clientHeight * dpr));
+  canvas.width = viewW;
+  canvas.height = viewH;
+
+  freeTarget(sceneT);
+  freeTarget(bloom1A); freeTarget(bloom1B);
+  freeTarget(bloom2A); freeTarget(bloom2B);
+
+  sceneT  = makeTarget(viewW, viewH, true);
+  const w1 = Math.max(2, viewW >> 2), h1 = Math.max(2, viewH >> 2);
+  const w2 = Math.max(2, viewW >> 3), h2 = Math.max(2, viewH >> 3);
+  bloom1A = makeTarget(w1, h1, false);
+  bloom1B = makeTarget(w1, h1, false);
+  bloom2A = makeTarget(w2, h2, false);
+  bloom2B = makeTarget(w2, h2, false);
+}
+
+// ------------------------------------------------------------
+// Interactive State
+// ------------------------------------------------------------
+const cam = {
+  yaw: SHOT_YAW !== null ? SHOT_YAW : 0.45,
+  targetYaw: SHOT_YAW !== null ? SHOT_YAW : 0.45,
+  pitch: 0.14,
+  targetPitch: 0.14,
+  dist: 13.0,
+  targetDist: 13.0,
+  auto: !SHOT,
+  idle: 0
+};
+
+let activeThemeIdx = clamp(isNaN(SHOT_THEME) ? 0 : SHOT_THEME, 0, THEMES.length - 1);
+let curColors = cloneThemeColors(THEMES[activeThemeIdx]);
+let scatterTarget = clamp(isNaN(SHOT_SCATTER) ? 0 : SHOT_SCATTER, 0, 1);
+let scatterVal = scatterTarget;
+let pulseY = -10;
+let pulseAmp = 0;
+
+function cloneThemeColors(th) {
+  return {
+    skyTop: [...th.skyTop], skyMid: [...th.skyMid], skyHor: [...th.skyHor],
+    auroraA: [...th.auroraA], auroraB: [...th.auroraB],
+    coreDark: [...th.coreDark], coreMid: [...th.coreMid],
+    foliageDark: [...th.foliageDark], foliageMid: [...th.foliageMid], foliageTip: [...th.foliageTip],
+    ribbonA: [...th.ribbonA], ribbonB: [...th.ribbonB],
+    starCol: [...th.starCol], lampCol: [...th.lampCol], floorGlow: [...th.floorGlow]
+  };
+}
+
+function setTheme(idx) {
+  activeThemeIdx = idx;
+  document.body.className = ((SHOT && !SHOW_UI) ? 'shot ' : '') + THEMES[idx].bodyClass;
+  document.querySelectorAll('[data-theme]').forEach(btn => {
+    btn.classList.toggle('active', parseInt(btn.dataset.theme, 10) === idx);
+  });
+  triggerWishPulse();
+}
+function triggerWishPulse() {
+  pulseY = -0.3;
+  pulseAmp = 1.0;
+}
+
+document.querySelectorAll('[data-theme]').forEach(btn => {
+  btn.addEventListener('click', () => setTheme(parseInt(btn.dataset.theme, 10)));
+});
+const btnScatter = document.getElementById('btnScatter');
+btnScatter.addEventListener('click', () => {
+  scatterTarget = scatterTarget > 0.5 ? 0 : 1;
+  btnScatter.classList.toggle('active', scatterTarget > 0.5);
+  btnScatter.textContent = scatterTarget > 0.5 ? '✦ 凝聚圣诞树' : '✦ 星河绽放';
+  triggerWishPulse();
+});
+if (activeThemeIdx !== 0) setTheme(activeThemeIdx);
+
+// Pointer / Touch Controls
+const pointers = new Map();
+let lastPinch = 0;
+let downInfo = null;
+
+canvas.addEventListener('pointerdown', (e) => {
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  canvas.setPointerCapture(e.pointerId);
+  cam.auto = false;
+  cam.idle = 0;
+  hintEl.classList.add('hide');
+  lastPinch = 0;
+  if (pointers.size === 1) {
+    downInfo = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false };
+  } else {
+    downInfo = null;
+  }
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  const prev = pointers.get(e.pointerId);
+  if (!prev) return;
+  const dx = e.clientX - prev.x;
+  const dy = e.clientY - prev.y;
+  prev.x = e.clientX;
+  prev.y = e.clientY;
+  if (downInfo && Math.hypot(e.clientX - downInfo.x, e.clientY - downInfo.y) > 8) {
+    downInfo.moved = true;
+  }
+  const pts = [...pointers.values()];
+  if (pts.length >= 2) {
+    const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    if (lastPinch > 0) {
+      cam.targetDist = clamp(cam.targetDist * (lastPinch / d), 7.6, 21.0);
+    }
+    lastPinch = d;
+  } else {
+    cam.targetYaw -= dx * 0.0062;
+    cam.targetPitch = clamp(cam.targetPitch + dy * 0.0038, 0.02, 0.62);
+  }
+});
+
+function onPointerEnd(e) {
+  if (downInfo && !downInfo.moved && performance.now() - downInfo.t < 320 && pointers.size === 1) {
+    triggerWishPulse();
+  }
+  pointers.delete(e.pointerId);
+  lastPinch = 0;
+  if (pointers.size === 0) downInfo = null;
+}
+canvas.addEventListener('pointerup', onPointerEnd);
+canvas.addEventListener('pointercancel', onPointerEnd);
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  cam.targetDist = clamp(cam.targetDist * Math.exp(e.deltaY * 0.0010), 7.6, 21.0);
+  cam.auto = false;
+  cam.idle = 0;
+}, { passive: false });
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+let paused = false;
+document.addEventListener('visibilitychange', () => { paused = document.hidden; });
+setTimeout(() => hintEl.classList.add('hide'), 5200);
+
+// ------------------------------------------------------------
+// Render Helpers
+// ------------------------------------------------------------
+function setThemeMeshUniforms(prog, ctx) {
+  gl.uniform1f(prog.u('uTime'), ctx.time);
+  gl.uniform1f(prog.u('uIntro'), ctx.intro);
+  gl.uniform1f(prog.u('uScatter'), ctx.scatter);
+  gl.uniform1f(prog.u('uPulseY'), ctx.pulseY);
+  gl.uniform1f(prog.u('uPulseAmp'), ctx.pulseAmp);
+  gl.uniform3fv(prog.u('uEye'), ctx.eye);
+  gl.uniform3fv(prog.u('uCoreDark'),    curColors.coreDark);
+  gl.uniform3fv(prog.u('uCoreMid'),     curColors.coreMid);
+  gl.uniform3fv(prog.u('uFoliageTip'),  curColors.foliageTip);
+  gl.uniform3fv(prog.u('uLampCol'),     curColors.lampCol);
+  gl.uniform3fv(prog.u('uStarCol'),     curColors.starCol);
+  gl.uniform3fv(prog.u('uFloorGlow'),   curColors.floorGlow);
+  gl.uniform3fv(prog.u('uSkyTop'),      curColors.skyTop);
+  gl.uniform3fv(prog.u('uSkyHor'),      curColors.skyHor);
+}
+
+function drawMesh(item, mode, model, reflect, ctx) {
+  gl.useProgram(meshProg.prog);
+  bindMesh(meshProg, item);
+  setThemeMeshUniforms(meshProg, ctx);
+  gl.uniformMatrix4fv(meshProg.u('uMVP'), false, mul(ctx.vp, model));
+  gl.uniformMatrix4fv(meshProg.u('uModel'), false, model);
+  gl.uniform1f(meshProg.u('uMode'), mode);
+  gl.uniform1f(meshProg.u('uReflect'), reflect);
+  gl.drawArrays(gl.TRIANGLES, 0, item.count);
+}
+
+function drawPoints(item, reflect, additive, ctx) {
+  gl.useProgram(pointProg.prog);
+  bindPoints(pointProg, item);
+  gl.uniformMatrix4fv(pointProg.u('uVP'), false, ctx.vp);
+  gl.uniform1f(pointProg.u('uTime'), ctx.time);
+  gl.uniform1f(pointProg.u('uIntro'), ctx.intro);
+  gl.uniform1f(pointProg.u('uScatter'), ctx.scatter);
+  gl.uniform1f(pointProg.u('uReflect'), reflect);
+  gl.uniform1f(pointProg.u('uPointScale'), ctx.pointScale);
+  gl.uniform1f(pointProg.u('uMaxPt'), MAX_PT);
+  gl.uniform1f(pointProg.u('uPulseY'), ctx.pulseY);
+  gl.uniform1f(pointProg.u('uPulseAmp'), ctx.pulseAmp);
+  gl.uniform3fv(pointProg.u('uFoliageDark'), curColors.foliageDark);
+  gl.uniform3fv(pointProg.u('uFoliageMid'),  curColors.foliageMid);
+  gl.uniform3fv(pointProg.u('uFoliageTip'),  curColors.foliageTip);
+  gl.uniform3fv(pointProg.u('uRibbonA'),     curColors.ribbonA);
+  gl.uniform3fv(pointProg.u('uRibbonB'),     curColors.ribbonB);
+  gl.uniform3fv(pointProg.u('uStarCol'),     curColors.starCol);
+  gl.uniform3fv(pointProg.u('uLampCol'),     curColors.lampCol);
+
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, additive ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA);
+  gl.drawArrays(gl.POINTS, 0, item.count);
+}
+
+function drawFlare(center, size, intensity, ctx) {
+  gl.useProgram(flareProg.prog);
+  disableAllAttribs();
+  gl.bindBuffer(gl.ARRAY_BUFFER, flareBuf);
+  const loc = flareProg.a('aCorner');
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 8, 0);
+  gl.uniformMatrix4fv(flareProg.u('uVP'), false, ctx.vp);
+  gl.uniform3fv(flareProg.u('uCenter'), center);
+  gl.uniform3fv(flareProg.u('uRight'), ctx.right);
+  gl.uniform3fv(flareProg.u('uUp'), ctx.up);
+  gl.uniform1f(flareProg.u('uSize'), size);
+  gl.uniform1f(flareProg.u('uTime'), ctx.time);
+  gl.uniform1f(flareProg.u('uIntensity'), intensity);
+  gl.uniform3fv(flareProg.u('uStarCol'), curColors.starCol);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE);
+  gl.depthMask(false);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+}
+
+function renderScene(ctx) {
+  // 1. Deep Velvet Midnight Sky + Subtle Silk Aurora + Crisp Stars
+  gl.disable(gl.BLEND);
+  gl.disable(gl.DEPTH_TEST);
+  gl.depthMask(false);
+  gl.useProgram(skyProg.prog);
+  gl.uniform1f(skyProg.u('uTime'), ctx.time);
+  gl.uniform1f(skyProg.u('uAspect'), ctx.aspect);
+  gl.uniform1f(skyProg.u('uYaw'), cam.yaw);
+  gl.uniform3fv(skyProg.u('uSkyTop'), curColors.skyTop);
+  gl.uniform3fv(skyProg.u('uSkyMid'), curColors.skyMid);
+  gl.uniform3fv(skyProg.u('uSkyHor'), curColors.skyHor);
+  gl.uniform3fv(skyProg.u('uAuroraA'), curColors.auroraA);
+  gl.uniform3fv(skyProg.u('uAuroraB'), curColors.auroraB);
+  drawQuad(skyProg);
+
+  // Face the 3D faceted Bethlehem star gently toward viewer with graceful +/-24deg shimmer sway
+  // so it NEVER turns awkwardly edge-on from any angle!
+  const faceAngle = Math.atan2(ctx.eye[0], ctx.eye[2]);
+  const starSpin = faceAngle + Math.sin(ctx.time * 0.95) * 0.42;
+  const starScale = 1.0 - ctx.scatter * 0.16;
+  const starY = 7.36 + Math.sin(ctx.time * 1.4) * 0.025;
+  const starModel = mul(
+    translation(0, starY, 0),
+    mul(rotY(starSpin), scaling(starScale, starScale, starScale))
+  );
+  const starReflModel = mul(REFLECT, starModel);
+  const curOrnaments = gpu.ornaments[activeThemeIdx];
+  const curProps = gpu.props[activeThemeIdx];
+
+  // 2. Mirror-Ice Reflection Pass (beneath y=0)
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthFunc(gl.LEQUAL);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  gl.depthMask(false);
+  drawMesh(curProps, 0, REFLECT, 1, ctx);
+  drawMesh(gpu.core, 1, REFLECT, 1, ctx);
+  drawMesh(curOrnaments, 2, REFLECT, 1, ctx);
+  drawMesh(gpu.star, 3, starReflModel, 1, ctx);
+  drawPoints(gpu.opaquePts, 1, false, ctx);
+  drawPoints(gpu.glowPts,   1, true,  ctx);
+
+  // 3. Seamless Dark Mirror-Ice Floor
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  gl.depthMask(true);
+  drawMesh(gpu.ground, 4, IDENTITY, 0, ctx);
+
+  // 4. Main 3D Scene (Gifts, Deep Velvet Core, Glossy Jewel Ornaments, 3D Crystal Star)
+  const needsFade = ctx.intro < 0.99 || ctx.scatter > 0.02;
+  if (needsFade) {
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(ctx.scatter < 0.05 && ctx.intro > 0.7);
+  } else {
+    gl.disable(gl.BLEND);
+    gl.depthMask(true);
+  }
+  drawMesh(curProps, 0, IDENTITY, 0, ctx);
+  drawMesh(gpu.core, 1, IDENTITY, 0, ctx);
+  drawMesh(curOrnaments, 2, IDENTITY, 0, ctx);
+
+  gl.disable(gl.BLEND);
+  gl.depthMask(true);
+  drawMesh(gpu.star, 3, starModel, 0, ctx);
+
+  // 5. Lush Arching Pine Needle Micro-Particles
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthMask(false);
+  drawPoints(gpu.opaquePts, 0, false, ctx);
+
+  // 6. Radiant Liquid-Gold Ribbons + Crisp Jewel Fairy Lights + Rising Stardust
+  drawPoints(gpu.glowPts, 0, true, ctx);
+
+  // 7. Crown Star Delicate Optical Cross-Flare (zero hard disc!)
+  const starReveal = smoothstep(0.38, 0.98, ctx.intro);
+  drawFlare([0, starY, 0], 1.75, 0.62 * starReveal, ctx);
+
+  // 8. 3-Layer Parallax Snow
+  drawPoints(gpu.snowPts, 0, false, ctx);
+
+  gl.depthMask(true);
+}
+
+function blurPass(src, tmp, dst, passes, spread) {
+  gl.useProgram(blurProg.prog);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.uniform1i(blurProg.u('uTex'), 0);
+  for (let i = 0; i < passes; i++) {
+    const s = spread * (1 + i * 0.45);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, tmp.fbo);
+    gl.viewport(0, 0, tmp.w, tmp.h);
+    gl.bindTexture(gl.TEXTURE_2D, i === 0 ? src.color : dst.color);
+    gl.uniform2f(blurProg.u('uDir'), s / tmp.w, 0);
+    drawQuad(blurProg);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fbo);
+    gl.viewport(0, 0, dst.w, dst.h);
+    gl.bindTexture(gl.TEXTURE_2D, tmp.color);
+    gl.uniform2f(blurProg.u('uDir'), 0, s / dst.h);
+    drawQuad(blurProg);
+  }
+}
+
+let frameCount = 0;
+function renderFrame(now) {
+  requestAnimationFrame(renderFrame);
+  if (paused || !sceneT) return;
+
+  if (renderFrame.t0 === null) {
+    renderFrame.t0 = now;
+    renderFrame.last = now;
+  }
+  const t = SHOT ? SHOT_TIME : Math.max(0, (now - renderFrame.t0) / 1000);
+  const dt = clamp((now - renderFrame.last) / 1000, 0.001, 0.05);
+  renderFrame.last = now;
+
+  // Smooth theme crossfade
+  const dstTheme = THEMES[activeThemeIdx];
+  const colorRate = SHOT ? 1 : 1 - Math.exp(-dt * 4.5);
+  for (const k of Object.keys(curColors)) {
+    curColors[k] = mix3(curColors[k], dstTheme[k], colorRate);
+  }
+
+  // Smooth galaxy scatter transition
+  scatterVal = SHOT ? scatterTarget : lerp(scatterVal, scatterTarget, 1 - Math.exp(-dt * 3.0));
+
+  // Wish ripple wave
+  if (pulseAmp > 0.002) {
+    pulseY += dt * 4.8;
+    pulseAmp *= Math.exp(-dt * 1.15);
+    if (pulseY > 11.0) pulseAmp = 0;
+  }
+
+  // Smooth damped orbit
+  if (!SHOT) {
+    cam.idle += dt;
+    if (cam.idle > 3.6 && pointers.size === 0) cam.auto = true;
+    if (cam.auto) cam.targetYaw += dt * 0.22;
+    const damp = 1 - Math.exp(-dt * 8.5);
+    cam.yaw = lerp(cam.yaw, cam.targetYaw, damp);
+    cam.pitch = lerp(cam.pitch, cam.targetPitch, damp);
+    cam.dist = lerp(cam.dist, cam.targetDist, damp);
+  }
+
+  const intro = SHOT ? 1.0 : smoothstep(0.0, 1.55, t + 0.12);
+  const aspect = viewW / Math.max(1, viewH);
+  const portrait = aspect < 0.85;
+  const fov = portrait ? 0.72 : 0.56;
+
+  // Generous editorial framing on both phone portrait and desktop landscape
+  const idealHeight = portrait ? 5.65 : 4.78;
+  const fitDist = idealHeight / Math.tan(fov / 2);
+  const baseDist = cam.dist * (fitDist / 13.0);
+  const dist = lerp(baseDist * 1.14, baseDist, intro) * (1.0 + scatterVal * 0.22);
+  const pitch = lerp(0.05, cam.pitch, intro);
+  const target = [0, portrait ? 3.12 : 3.42, 0];
+  const eye = [
+    Math.sin(cam.yaw) * Math.cos(pitch) * dist,
+    target[1] + Math.sin(pitch) * dist,
+    Math.cos(cam.yaw) * Math.cos(pitch) * dist
+  ];
+
+  const looked = lookAt(eye, target, [0, 1, 0]);
+  const proj = perspective(fov, aspect, 0.1, 100);
+  const vp = mul(proj, looked.view);
+  const pointScale = viewH / (2.0 * Math.tan(fov * 0.5));
+
+  const ctx = {
+    time: t, intro, scatter: scatterVal,
+    pulseY, pulseAmp,
+    eye, vp, right: looked.right, up: looked.up,
+    aspect, pointScale
+  };
+
+  // Pass 1: Scene
+  gl.bindFramebuffer(gl.FRAMEBUFFER, sceneT.fbo);
+  gl.viewport(0, 0, sceneT.w, sceneT.h);
+  gl.depthMask(true);
+  gl.colorMask(true, true, true, true);
+  gl.disable(gl.SCISSOR_TEST);
+  gl.clearColor(0.004, 0.008, 0.020, 1.0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  renderScene(ctx);
+
+  // Pass 2: Bright-pass highlight extract
+  gl.disable(gl.DEPTH_TEST);
+  gl.disable(gl.BLEND);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, bloom1A.fbo);
+  gl.viewport(0, 0, bloom1A.w, bloom1A.h);
+  gl.useProgram(brightProg.prog);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, sceneT.color);
+  gl.uniform1i(brightProg.u('uTex'), 0);
+  drawQuad(brightProg);
+
+  // Pass 3: Tight bloom
+  blurPass(bloom1A, bloom1B, bloom1A, 2, 1.10);
+
+  // Pass 4: Wide dreamy halo
+  blurPass(bloom1A, bloom2B, bloom2A, 3, 1.55);
+
+  // Pass 5: Filmic ACES Composite
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, viewW, viewH);
+  gl.useProgram(compProg.prog);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, sceneT.color);
+  gl.uniform1i(compProg.u('uScene'), 0);
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D, bloom1A.color);
+  gl.uniform1i(compProg.u('uBloomTight'), 1);
+  gl.activeTexture(gl.TEXTURE2);
+  gl.bindTexture(gl.TEXTURE_2D, bloom2A.color);
+  gl.uniform1i(compProg.u('uBloomWide'), 2);
+  gl.uniform1f(compProg.u('uAspect'), aspect);
+  gl.uniform1f(compProg.u('uTime'), t);
+  drawQuad(compProg);
+
+  frameCount++;
+  if (frameCount === 1) {
+    const err = gl.getError();
+    if (err) showError('WebGL Error: 0x' + err.toString(16));
+  }
+}
+
+renderFrame.t0 = null;
+renderFrame.last = null;
+
+try {
+  resize();
+  window.addEventListener('resize', resize);
+  requestAnimationFrame(renderFrame);
+} catch (e) {
+  showError(e.stack || e.message);
+}
+})();
+</script>
+</body>
+</html>
